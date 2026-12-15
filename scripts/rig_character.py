@@ -100,6 +100,8 @@ def make_rig(rig, bones, reshape):
     for pb in rig.pose.bones:
         pb.rotation_mode = "QUATERNION"
         name = pb.name
+        for collection in list(pb.bone.collections):
+            collection.unassign(pb.bone)
         if name.startswith(("IK.", "Pole.")):
             controls.assign(pb.bone)
             pb.bone.color.palette = "THEME04" if name.startswith("IK.") else "THEME03"

@@ -14,8 +14,8 @@ from animate_character import WATER_RADIUS, diagnostics, pose
 from create_character import costume, import_character, youth
 from rig_character import make_rig
 
-MODES = {"draft":(360,640,5,.16), "preview":(720,1280,9,.13),
-         "final":(1080,1920,16,.09)}
+MODES = {"draft":(360,640,3,.19), "preview":(720,1280,8,.13),
+         "final":(1080,1920,12,.10)}
 
 
 def surface(name,color,rough=.55,metal=0,grain=None):
@@ -270,17 +270,17 @@ def lighting(scene):
     light("Warm edge light","AREA",(-.55,-2.03,1.91),(0,-.17,.82),70,(1,.56,.31),1.04)
     light("Bowl reflection card","AREA",(.75,-.60,1.67),(.12,.38,.65),23,(.88,.95,1),.56)
 
-    fog=bpy.data.materials.new("Light incense haze")
+    fog=bpy.data.materials.new("Window haze")
     fog.use_nodes=True
     tree=fog.node_tree
     tree.nodes.clear()
     out=tree.nodes.new("ShaderNodeOutputMaterial")
     vol=tree.nodes.new("ShaderNodeVolumeScatter")
-    vol.inputs["Density"].default_value=.016
+    vol.inputs["Density"].default_value=.031
     vol.inputs["Color"].default_value=(.66,.73,.76,1)
     vol.inputs["Anisotropy"].default_value=.28
     tree.links.new(vol.outputs[0],out.inputs["Volume"])
-    box("Incense haze inside hall",(0,0,1.45),(6.2,6.0,2.91),fog,0)
+    box("Incense haze beside the windows",(-1.46,-.20,1.45),(.38,5.24,2.85),fog,0)
 
 
 def configure(scene,mode,threads):
@@ -290,6 +290,7 @@ def configure(scene,mode,threads):
     scene.cycles.samples = samples
     scene.cycles.use_denoising = True
     scene.cycles.denoiser = "OPENIMAGEDENOISE"
+    scene.cycles.denoising_prefilter = "FAST" if mode == "draft" else "ACCURATE"
     scene.cycles.use_adaptive_sampling = True
     scene.cycles.adaptive_threshold = noise
     scene.cycles.max_bounces = 5
@@ -338,10 +339,10 @@ def main():
     camera_data=bpy.data.cameras.new("Stable three-quarter camera")
     camera=bpy.data.objects.new("Stable three-quarter camera",camera_data)
     bpy.context.collection.objects.link(camera)
-    camera.location=(3.67,2.53,1.74)
-    camera.rotation_euler=(Vector((.017,-.216,.668))-camera.location).to_track_quat("-Z","Y").to_euler()
+    camera.location=(2.97,3.46,1.77)
+    camera.rotation_euler=(Vector((.042,-.225,.674))-camera.location).to_track_quat("-Z","Y").to_euler()
     camera_data.type="ORTHO"
-    camera_data.ortho_scale=2.25
+    camera_data.ortho_scale=2.19
     scene.camera=camera
     for frame,label in [(1,"Approach"),(31,"First heel strike"),(54,"Second heel strike"),
                         (61,"Settle"),(80,"Nervous breath"),(91,"Reach"),
@@ -358,6 +359,10 @@ def main():
                 area.spaces.active.region_3d.view_perspective="CAMERA"
     scene.frame_set(TOUCH)
     scene.render.filepath="//frames/frame_"
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            if area.type == "VIEW_3D":
+                area.spaces.active.shading.color_type = "MATERIAL"
     bpy.ops.file.pack_all()
     bpy.context.preferences.filepaths.save_version=0
     bpy.ops.wm.save_as_mainfile(filepath=str(args.output/"lindon-ceremony.blend"))

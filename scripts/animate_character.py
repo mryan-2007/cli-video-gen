@@ -103,14 +103,13 @@ def fingertips(rig, bones, body):
     return names
 
 
-def shoe_vertices(rig, body, bones):
+def shoe_vertex_indices(rig, body, bones):
     slots = {i for i,m in enumerate(body.data.materials) if "Shoes" in m.name}
     outer = {v for p in body.data.polygons if p.material_index in slots for v in p.vertices}
     shoes = {}
     for side in ("right", "left"):
         head = rest_matrix(rig, bones[side+"Foot"]).translation
-        fit = [body.matrix_world @ body.data.vertices[i].co for i in outer
-               if head.x * (body.matrix_world @ body.data.vertices[i].co).x > 0]
+        fit = [i for i in outer if head.x * (body.matrix_world @ body.data.vertices[i].co).x > 0]
         if not fit:
             raise ValueError(f"No sole geometry for {side}")
         shoes[side[0].upper()] = fit
@@ -119,7 +118,7 @@ def shoe_vertices(rig, body, bones):
 
 def pose(rig, bones, chains, body, face):
     tips = fingertips(rig, bones, body)
-    shoes = shoe_vertices(rig, body, bones)
+    shoes = shoe_vertex_indices(rig, body, bones)
     hips_rest = rest_matrix(rig,bones["hips"]).translation
     for frame,x,y,z,tilt,turn,counter in ROOT:
         key_world(rig,bones["hips"],hips_rest+Vector((x,y,z)),frame=frame)
@@ -141,7 +140,7 @@ def pose(rig, bones, chains, body, face):
         suffix = side[0].upper()
         key = "IK.Foot."+suffix
         foot = rest_matrix(rig,bones[side+"Foot"])
-        offsets = [p - foot.translation for p in shoes[suffix]]
+        offsets = [body.matrix_world @ body.data.vertices[i].co - foot.translation for i in shoes[suffix]]
         x = sign*(.052 if sign==1 else .060)
         for frame,y,raise_by,pitch in FEET[suffix]:
             delta = euler(pitch,0,-sign*5)
@@ -272,7 +271,9 @@ def diagnostics(rig, bones, chains, body, tips, path):
     scene = bpy.context.scene
     visible = set(bones.values())
     data = {"fps":FPS, "bowl":[*BOWL_CENTER,WATER_HEIGHT,WATER_RADIUS], "frames":[]}
+    shoes = shoe_vertex_indices(rig, body, bones)
     max_ik = 0
+    planted_min, planted_max = 0, 0
     for frame in range(START, END+1):
         scene.frame_set(frame)
         segments = {}
@@ -287,13 +288,21 @@ def diagnostics(rig, bones, chains, body, tips, path):
         errors = [(world_joint(rig,tip)-Vector(controls[name])).length
                   for name,(_,_,tip,_,_) in chains.items()]
         max_ik = max(max_ik,*errors)
+        body_eval = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        sole = {side:min((body_eval.matrix_world @ body_eval.data.vertices[i].co).z for i in indices)
+                for side,indices in shoes.items()}
+        planted = [sole[side] for side,first,second in (("R",9,36),("L",32,60))
+                   if frame <= first or frame >= second]
+        planted_min = min(planted_min,*planted) if planted else planted_min
+        planted_max = max(planted_max,*planted) if planted else planted_max
         data["frames"].append({"bones":segments,"controls":controls,
                               "tips":{n:list(tip_position(body,i)) for n,i in tips.items()},
-                              "ik_error_m":max(errors)})
+                              "sole_height_m":sole,"ik_error_m":max(errors)})
     scene.frame_set(1)
     contact = data["frames"][TOUCH-1]["tips"]["Middle"]
     error = (Vector(contact)-CONTACT).length
-    data["metrics"] = {"middle_contact_error_m":error,"max_ik_error_m":max_ik}
+    data["metrics"] = {"middle_contact_error_m":error,"max_ik_error_m":max_ik,
+                       "planted_sole_height_m":[planted_min,planted_max]}
     path.write_text(json.dumps(data,separators=(",",":")))
     print(f"Motion checks: {error*1000:.1f} mm fingertip contact error; {max_ik*1000:.1f} mm maximum IK error.",flush=True)
     if error > .020 or max_ik > .024:

@@ -28,7 +28,7 @@ jobs:
       BLENDER_VERSION: 4.5.17
       BLENDER_SHA256: b7d09d1aa7c346fed1e56390e815dbf1589d47324734fbad9e2007fe75ca0b8d
       MODE: ${{ inputs.mode || 'draft' }}
-      BENCHMARK_ONLY: ${{ github.event_name == 'push' || inputs.benchmark_only }}
+      BENCHMARK_ONLY: ${{ inputs.benchmark_only }}
     steps:
       - uses: actions/checkout@v4.2.2
         with:

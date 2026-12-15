@@ -121,9 +121,6 @@ def toon(name, light, shadow=(.50, .46, .54), texture=None, alpha=False,
         links.new(geometry.outputs["Incoming"], angle.inputs[0])
         links.new(geometry.outputs["Normal"], angle.inputs[1])
         rim = nodes.new("ShaderNodeMapRange")
-        links.new(angle.outputs["Value"], rim.inputs[0])
-        rim.inputs["From Min"].default_value = -.14
-        rim.inputs["From Max"].default_value = -.032
         # Incoming is camera-facing in Cycles. Use absolute incidence for both faces.
         absolute = nodes.new("ShaderNodeMath")
         absolute.operation = "ABSOLUTE"
@@ -192,7 +189,15 @@ def import_character(cache):
                 for point in shape.data:
                     point.co = inverse @ youth(world @ point.co)
         for vert in obj.data.vertices:
-            vert.co = inverse @ youth(world @ vert.co)
+            point = youth(world @ vert.co)
+            if obj.data.name.startswith("Hair"):
+                # Clear the pupil on the camera side while leaving the irregular sideburns.
+                x,y,z = point
+                forward = max(0,min(1,(y-.040)/.047))
+                fringe = math.exp(-((z-1.059)/.070)**2)
+                side = math.exp(-((x-.027)/.084)**4)
+                point.z += .047 * forward * fringe * side
+            vert.co = inverse @ point
         obj.data.update()
         for slot in obj.material_slots:
             old = slot.material
@@ -211,7 +216,7 @@ def import_character(cache):
             footwear = "Shoes" in tag
             alpha = not any(k in tag for k in ("FaceMouth", "EyeWhite", "Face_00_SKIN"))
             if is_hair:
-                color = (.017, .020, .030)
+                color = (.009, .011, .017)
             elif iris:
                 color = (.052, .033, .026)
             elif footwear:
@@ -351,7 +356,7 @@ def costume(rig, bones):
     for side, sign in (("R", 1), ("L", -1)):
         prefix = "right" if sign == 1 else "left"
         shoulder, elbow, wrist = [joint(prefix+k) for k in ("UpperArm","LowerArm","Hand")]
-        upper, lower, hand = [bones[prefix+k] for k in ("UpperArm","LowerArm","Hand")]
+        upper, lower = [bones[prefix+k] for k in ("UpperArm","LowerArm")]
 
         def sleeve(center, r, drop, weights, fold):
             def section(a):
