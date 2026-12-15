@@ -1,0 +1,30 @@
+name: Set up Blender rendering tools
+description: Install the verified Blender LTS binary and optional encoding tools
+
+inputs:
+  encoder:
+    description: Install FFmpeg and Pillow for the rig diagnostic and MP4 encoding
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Install Blender and system dependencies
+      shell: bash
+      env:
+        BLENDER_VERSION: 4.5.17
+        BLENDER_SHA256: b7d09d1aa7c346fed1e56390e815dbf1589d47324734fbad9e2007fe75ca0b8d
+        INSTALL_ENCODER: ${{ inputs.encoder }}
+      run: |
+        packages=(libxfixes3 libxi6 libxrender1 libxxf86vm1 libgl1 libxkbcommon0)
+        if [[ "$INSTALL_ENCODER" == "true" ]]; then packages+=(ffmpeg python3-pil); fi
+        sudo apt-get update
+        sudo apt-get install --no-install-recommends -y "${packages[@]}"
+        tool_dir="$RUNNER_TEMP/blender-proof"
+        mkdir -p "$tool_dir"
+        package="blender-$BLENDER_VERSION-linux-x64.tar.xz"
+        curl --fail --location --retry 3 --output "$tool_dir/$package" \
+          "https://download.blender.org/release/Blender4.5/$package"
+        (cd "$tool_dir" && printf '%s  %s\n' "$BLENDER_SHA256" "$package" | sha256sum -c -)
+        tar -xJf "$tool_dir/$package" -C "$tool_dir"
+        printf '%s\n' "$tool_dir/blender-$BLENDER_VERSION-linux-x64" >> "$GITHUB_PATH"
