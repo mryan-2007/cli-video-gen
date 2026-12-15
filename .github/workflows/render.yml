@@ -11,6 +11,28 @@ on:
         options: [preview, final]
         default: preview
         required: true
+      narration:
+        description: Narration source
+        type: choice
+        options: [auto, custom, none]
+        default: auto
+        required: true
+      voice:
+        description: Edge neural voice ID
+        type: string
+        default: en-US-AndrewMultilingualNeural
+      rate:
+        description: Signed speaking rate, for example +0%
+        type: string
+        default: '+0%'
+      pitch:
+        description: Signed pitch, for example +0Hz
+        type: string
+        default: '+0Hz'
+      voice_samples:
+        description: Generate three neural voice comparison clips
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -21,6 +43,10 @@ jobs:
     timeout-minutes: 45
     env:
       RENDER_MODE: ${{ inputs.mode || 'preview' }}
+      NARRATION_MODE: ${{ inputs.narration || 'auto' }}
+      NARRATION_VOICE: ${{ inputs.voice || 'en-US-AndrewMultilingualNeural' }}
+      NARRATION_RATE: ${{ inputs.rate || '+0%' }}
+      NARRATION_PITCH: ${{ inputs.pitch || '+0Hz' }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -29,15 +55,24 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-      - name: Install Node dependencies
-        run: npm ci
+      - uses: actions/setup-python@v5
+        if: ${{ env.NARRATION_MODE == 'auto' && hashFiles('assets/narration.wav', 'assets/narration.mp3') == '' }}
+        with:
+          python-version: '3.12'
+      - name: Check pipeline and install Node dependencies
+        run: |
+          npm test
+          npm ci
       - name: Install Chromium and FFmpeg
         run: |
           npx playwright install --with-deps --only-shell chromium
           sudo apt-get install -y ffmpeg fonts-liberation
-      - name: Render film and keyframes
+      - name: Install Edge TTS
+        if: ${{ env.NARRATION_MODE == 'auto' && hashFiles('assets/narration.wav', 'assets/narration.mp3') == '' }}
+        run: python3 -m pip install -r scripts/requirements-voice.txt
+      - name: Render film and inspection stills
         run: npm run render -- "$RENDER_MODE"
-      - name: Validate MP4 with ffprobe
+      - name: Decode and validate MP4
         run: npm run validate -- "$RENDER_MODE"
       - name: Upload MP4
         uses: actions/upload-artifact@v4
@@ -48,6 +83,7 @@ jobs:
           retention-days: 3
           compression-level: 0
       - name: Upload keyframes
+        if: ${{ always() && hashFiles('output/keyframes/*.png') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: representative-keyframes
@@ -55,3 +91,62 @@ jobs:
           if-no-files-found: error
           retention-days: 3
           compression-level: 0
+      - name: Upload narration audio
+        if: ${{ always() && hashFiles('output/narration.wav') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: narration-audio
+          path: output/narration.wav
+          retention-days: 3
+      - name: Upload scripts and subtitles
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: narration-script
+          path: |
+            narration.txt
+            narration-timed.json
+            output/subtitles.vtt
+            output/narration-report.json
+          retention-days: 3
+      - name: Upload validation reports
+        if: ${{ always() && hashFiles('output/validation.json', 'output/browser-qa.json') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendering-validation
+          path: |
+            output/validation.json
+            output/browser-qa.json
+          retention-days: 3
+
+  voice-samples:
+    if: ${{ github.event_name == 'push' || inputs.voice_samples }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      NARRATION_RATE: ${{ inputs.rate || '+0%' }}
+      NARRATION_PITCH: ${{ inputs.pitch || '+0Hz' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install speech tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python3 -m pip install -r scripts/requirements-voice.txt
+      - name: Synthesize the same reading in three voices
+        run: npm run voice:samples
+      - name: Upload voice samples
+        uses: actions/upload-artifact@v4
+        with:
+          name: voice-comparison-samples
+          path: output/voice-samples/
+          if-no-files-found: error
+          retention-days: 3

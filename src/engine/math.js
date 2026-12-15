@@ -17,3 +17,12 @@ export function rng(seed) {
     return state / 4294967296
   }
 }
+
+// Integral of a smoothstep speed ramp, normalized to stop at both endpoints.
+export function easedTravel(start, end, time, ramp = 0.18) {
+  const progress = clamp((time - start) / (end - start))
+  const integral = x => ramp * (x ** 3 - x ** 4 / 2)
+  if (progress < ramp) return integral(progress / ramp) / (1 - ramp)
+  if (progress > 1 - ramp) return 1 - integral((1 - progress) / ramp) / (1 - ramp)
+  return (progress - ramp / 2) / (1 - ramp)
+}

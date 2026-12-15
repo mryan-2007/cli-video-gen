@@ -25,13 +25,11 @@ export function finish(ctx, t, grain) {
   ctx.save()
   ctx.fillStyle = glow(ctx, 270, 453, 580, '#16141a00', '#110e1b6b')
   ctx.fillRect(0, 0, WIDTH, HEIGHT)
-  const step = Math.floor(t * 12)
-  const x = (step * 37) % 137
-  const y = (step * 53) % 137
-  ctx.globalAlpha = 0.22
-  ctx.translate(-x, -y)
-  ctx.fillStyle = grain
-  ctx.fillRect(0, 0, WIDTH + 137, HEIGHT + 137)
+  if (grain) {
+    ctx.globalAlpha = 0.065 + Math.sin(t * 4.1) * 0.012
+    ctx.fillStyle = grain
+    ctx.fillRect(0, 0, WIDTH, HEIGHT)
+  }
   ctx.restore()
 }
 

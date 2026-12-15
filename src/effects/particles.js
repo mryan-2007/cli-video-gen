@@ -1,5 +1,5 @@
 import { ellipse, shape } from '../engine/draw.js'
-import { fract, rng, TAU } from '../engine/math.js'
+import { fract, rng, smooth, TAU } from '../engine/math.js'
 
 function field(seed, count) {
   const next = rng(seed)
@@ -16,8 +16,10 @@ export function dust(ctx, t, alpha = 1, width = 540) {
   ctx.globalAlpha *= alpha
   for (const [x, y, v, p] of moteField) {
     const px = fract(x + t * (0.013 + v * 0.022)) * width
-    const py = fract(y - t * (0.007 + v * 0.009)) * 835 + Math.sin(t * 2 + p * TAU) * 12
-    ellipse(ctx, px, py, 0.5 + p * 1.8, 0.45 + p * 1.05, `rgba(255,223,155,${0.11 + p * p * 0.45})`)
+    const vertical = fract(y - t * (0.007 + v * 0.009))
+    const py = vertical * 925 - 20 + Math.sin(t * 1.65 + p * TAU) * 10
+    const visible = smooth(0, 0.08, vertical) * smooth(1, 0.91, vertical)
+    ellipse(ctx, px, py, 0.5 + p * 1.8, 0.45 + p * 1.05, `rgba(255,223,155,${visible * (0.1 + p * p * 0.39)})`)
   }
   ctx.restore()
 }
@@ -46,7 +48,7 @@ export function puddleRipples(ctx, t, intensity) {
     const phase = fract(p + t * (1 + speed * 1.8))
     ctx.beginPath()
     ctx.ellipse(40 + x * 465, 698 + y * 230, 1 + phase * (4 + y * 8), 0.45 + phase * (1 + y * 2.5), 0, 0, TAU)
-    ctx.globalAlpha = intensity * (1 - phase) * 0.41
+    ctx.globalAlpha = intensity * (1 - phase) * smooth(0, 0.13, phase) * 0.41
     ctx.lineWidth = 0.75
     ctx.strokeStyle = '#b9dbd9'
     ctx.stroke()

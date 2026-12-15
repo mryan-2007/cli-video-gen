@@ -1,5 +1,5 @@
 import { ellipse, gradient, shape } from '../engine/draw.js'
-import { mix } from '../engine/math.js'
+import { mix, smooth } from '../engine/math.js'
 
 const ink = '#332b30'
 
@@ -35,15 +35,21 @@ function face(ctx, c, t, pose, phase) {
   }
   ellipse(ctx, -8, -23, 4.3, 5.4, c.skin, -0.25)
   shape(ctx, 'M-10 -24Q-6 -27-6 -22L-9 -21', null, c.skinShade, 0.85)
-  const blink = Math.abs((t + phase * 0.71) % 4.3 - 2.04) < 0.085
-  shape(ctx, pose.somber ? 'M5 -32Q9 -30 15 -30' : 'M5 -33Q10 -35 15 -32', null, c.hair, 1.3)
-  if (blink || pose.somber) {
+  const blink = 1 - smooth(0.019, 0.12, Math.abs((t + phase * 0.71) % 4.3 - 2.04))
+  const somber = pose.somber ?? 0
+  const openness = (1 - blink) * mix(1, 0.36, somber)
+  shape(ctx, somber > 0.65 ? 'M5 -32Q9 -30 15 -30' : 'M5 -33Q10 -35 15 -32', null, c.hair, 1.3)
+  if (openness < 0.07) {
     shape(ctx, 'M7 -27Q12 -25 16 -27', null, ink, 1.05)
   } else {
+    ctx.save()
+    ctx.translate(0, -27 * (1 - openness))
+    ctx.scale(1, openness)
     shape(ctx, 'M6 -27Q11 -31 16 -27Q13 -24 8 -25Z', '#f3d8bd', ink, 0.7)
     ellipse(ctx, 13, -27, 1.65, 2, '#372c30')
+    ctx.restore()
   }
-  if (pose.speech > 0.12) ellipse(ctx, 15, -13, 3.4, 1 + pose.speech * 2.2, '#713e3d', -0.1)
+  if (pose.speech > 0.03) ellipse(ctx, 15, -13, 3.4, 0.52 + pose.speech * 2.2, '#713e3d', -0.1)
   else shape(ctx, 'M12 -13Q15 -13 17 -14', null, '#77474a', 0.9)
 }
 
@@ -70,14 +76,15 @@ function arm(ctx, c, elbowX, elbowY, handX, handY, near) {
   ctx.restore()
 }
 
-export function person(ctx, c, { x, y, scale = 1, facing = 1, t, pose, phase = 0, shade = 0, shadow = '#231d2452' }) {
+export function person(ctx, c, { x, y, scale = 1, facing = 1, t, pose, phase = 0, shade = 0, profile = 1, shadow = '#231d2452' }) {
   const seat = pose.seated
   const gait = pose.gait ?? 0
   const hips = mix(-78, -52, seat) + (pose.bob ?? 0)
   ctx.save()
   ctx.translate(x, y)
-  ctx.scale(scale * facing, scale)
-  ellipse(ctx, 7, 3, 35, 7, shadow)
+  ctx.scale(scale * facing * mix(0.77, 1, profile), scale)
+  ellipse(ctx, 7, 4, 42, 9, '#211e2421')
+  ellipse(ctx, 7, 3, 32, 5, shadow)
   const nearToe = mix(3 + 25 * gait, 34, seat)
   const farToe = mix(-9 - 25 * gait, 23, seat)
   const nearLift = -(pose.footA ?? 0) * 18
@@ -114,7 +121,11 @@ export function person(ctx, c, { x, y, scale = 1, facing = 1, t, pose, phase = 0
 
   ctx.save()
   ctx.translate(3, -65)
-  face(ctx, c, t, pose, phase)
+  if (profile < 0.22) {
+    shape(ctx, 'M-8 4V-13H9V4Q0 8-8 4Z', c.skinShade, ink)
+    shape(ctx, 'M-18 -21Q-23 -31-20 -43Q-14 -57 0 -54Q17 -55 20 -38L16 -22Q8 -13 0 -16L-12 -15Z', c.hair, ink)
+    shape(ctx, 'M-17 -37Q-11 -51 8 -50M-14 -32Q-5 -45 13 -45', null, c.hairLight, 1.2)
+  } else face(ctx, c, t, pose, phase)
   ctx.restore()
   if (shade) {
     // Cool reflected light follows the shadow edge of the tunic.

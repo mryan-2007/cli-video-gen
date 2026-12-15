@@ -19,19 +19,41 @@ function paragraph(ctx, words, x, y, width, leading) {
   lines.forEach((text, i) => ctx.fillText(text, x, y + i * leading))
 }
 
-export function caption(ctx, shot, time) {
-  if (!shot.caption) return
-  const delays = { courtyard: 2.5, streets: 0.85, rain: 1.1, apology: 0.25 }
+export function captionLayout(ctx, text) {
   ctx.save()
-  ctx.globalAlpha = gate(shot.start + delays[shot.id], shot.end, time, 0.55)
-  ctx.fillStyle = gradient(ctx, 0, 782, 0, 960, 'transparent', '#0b1517e8')
-  ctx.fillRect(0, 782, WIDTH, 178)
+  ctx.font = `600 25px ${sans}`
+  const words = text.split(' ')
+  const lines = []
+  let line = ''
+  for (const word of words) {
+    const next = line ? line + ' ' + word : word
+    if (line && ctx.measureText(next).width > 428) {
+      lines.push(line)
+      line = word
+    } else line = next
+  }
+  lines.push(line)
+  const widths = lines.map(line => ctx.measureText(line).width)
+  ctx.restore()
+  return { lines, widths }
+}
+
+export function caption(ctx, cue, time) {
+  if (!cue) return
+  const { lines, widths } = captionLayout(ctx, cue.text)
+  ctx.save()
+  ctx.globalAlpha *= gate(cue.start, cue.end, time, 0.09)
+  ctx.font = `600 25px ${sans}`
   ctx.textAlign = 'center'
-  ctx.font = `italic 26px ${serif}`
-  ctx.fillStyle = '#fff4db'
-  ctx.shadowColor = '#110d10'
-  ctx.shadowBlur = 5
-  paragraph(ctx, shot.caption, WIDTH / 2, 855, 445, 32)
+  ctx.textBaseline = 'middle'
+  const width = Math.ceil(Math.max(...widths)) + 32
+  const y = 848 - (lines.length - 1) * 16
+  ctx.fillStyle = '#081416df'
+  ctx.beginPath()
+  ctx.roundRect((WIDTH - width) / 2, y - 21, width, lines.length * 32 + 10, 7)
+  ctx.fill()
+  ctx.fillStyle = '#fff4df'
+  lines.forEach((text, i) => ctx.fillText(text, WIDTH / 2, y + i * 32))
   ctx.restore()
 }
 

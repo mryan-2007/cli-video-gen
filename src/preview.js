@@ -1,5 +1,6 @@
 import { createFilm } from './engine/film.js'
 import { clamp } from './engine/math.js'
+import { plannedCues } from './engine/subtitles.js'
 import { DURATION } from './engine/timeline.js'
 
 const params = new URLSearchParams(location.search)
@@ -16,9 +17,10 @@ async function start() {
     }
   }
 
-  const renderFrame = await createFilm(canvas)
+  const { renderFrame, inspectCaption } = await createFilm(canvas, { readback: capture, grain: params.get('grain') !== '0' })
   renderFrame(0)
   window.renderFrame = renderFrame
+  window.inspectCaption = inspectCaption
   if (capture) return
 
   const play = document.querySelector('#play')
@@ -28,6 +30,7 @@ async function start() {
   const ambience = new Audio('./audio/ambience.wav')
   const voice = new Audio()
   let hasVoice = false
+  let subtitles = plannedCues
   let muted = false
   let seconds = 0
   let anchor = 0
@@ -37,21 +40,35 @@ async function start() {
   seek.max = DURATION
   play.disabled = seek.disabled = false
 
-  fetch('./assets/narration.wav', { method: 'HEAD' }).then(async response => {
-    if (!response.ok) return
-    voice.src = './assets/narration.wav'
+  async function loadVoice() {
+    for (const extension of ['wav', 'mp3']) {
+      const source = `./assets/narration.${extension}`
+      const response = await fetch(source, { method: 'HEAD' })
+      if (response.ok) return source
+    }
+    return null
+  }
+
+  loadVoice().then(async source => {
+    if (!source) return
+    voice.src = source
     hasVoice = true
     voice.volume = 0.78
     voice.muted = muted
     ambience.volume = 0.57
     if (playing) {
       voice.currentTime = seconds
-      await voice.play()
+      voice.play().catch(() => {})
+    }
+    const timing = await fetch('./assets/narration-timing.json')
+    if (timing.ok) {
+      const windows = await timing.json()
+      subtitles = plannedCues.map(cue => ({ ...cue, ...windows[cue.id], text: cue.text }))
     }
   }).catch(() => {})
 
   function display(time) {
-    renderFrame(time)
+    renderFrame(time, subtitles)
     seek.value = time
     clock.value = `0:${String(Math.floor(time)).padStart(2, '0')} / 0:${DURATION}`
   }

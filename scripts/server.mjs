@@ -4,9 +4,10 @@ import { stat } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { ambienceWav } from './ambience.mjs'
+import { InvalidFrame } from './frame-stream.mjs'
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url))
-const types = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', svg: 'image/svg+xml', wav: 'audio/wav' }
+const types = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', svg: 'image/svg+xml', wav: 'audio/wav', mp3: 'audio/mpeg', json: 'application/json; charset=utf-8' }
 
 function rangeOf(header, size) {
   if (!header) return [0, size - 1]
@@ -18,15 +19,22 @@ function rangeOf(header, size) {
   return [start, end]
 }
 
-export async function startServer(port = 0) {
+export async function startServer(port = 0, ingest = null) {
   let ambience
   const server = createServer(async (req, res) => {
     try {
-      if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end()
       const pathname = new URL(req.url, 'http://localhost').pathname
+      if (req.method === 'POST' && ingest) {
+        const frame = /^\d+$/.test(req.headers['x-frame'] ?? '') ? Number(req.headers['x-frame']) : -1
+        if (pathname === ingest.route) {
+          await ingest.accept(req, frame)
+          return res.writeHead(204).end()
+        }
+      }
+      if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end()
       const path = pathname === '/' ? '/index.html' : pathname
       const generated = path === '/audio/ambience.wav'
-      const allowed = /^\/(?:index\.html|src\/[\w/-]+\.(?:js|css)|assets\/(?:ornament\.svg|narration\.wav))$/
+      const allowed = /^\/(?:index\.html|narration-timed\.json|src\/[\w/-]+\.(?:js|css)|assets\/(?:ornament\.svg|narration\.(?:wav|mp3)|narration-timing\.json))$/
       if (!generated && !allowed.test(path)) return res.writeHead(404).end()
       const file = resolve(ROOT, '.' + path)
       if (generated) ambience ??= ambienceWav()
@@ -49,6 +57,7 @@ export async function startServer(port = 0) {
       stream.on('error', error => res.destroy(error))
       stream.pipe(res)
     } catch (error) {
+      if (error instanceof InvalidFrame) return res.writeHead(400).end(error.message)
       if (error.code !== 'ENOENT') console.error(error)
       if (!res.headersSent) res.writeHead(error.code === 'ENOENT' ? 404 : 500)
       res.end()

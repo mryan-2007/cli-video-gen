@@ -1,23 +1,34 @@
+import narration from '../../narration-timed.json' with { type: 'json' }
 import { clamp, smooth } from './math.js'
 
-export const TITLE = 'The Weight of Words'
-export const DURATION = 40
-export const QUOTE = 'Whoever believes in Allah and the Last Day should speak good or remain silent.'
-export const ATTRIBUTION = 'Sahih al-Bukhari 6018'
-export const SOURCE = 'https://sunnah.com/bukhari/6018'
+export const TITLE = narration.title
+export const DURATION = narration.duration
+export const QUOTE = narration.segments.find(segment => segment.card).text
+export const ATTRIBUTION = narration.reference.citation
+export const SOURCE = narration.reference.url
+export const NARRATION = narration.segments
 
 export const SHOTS = [
-  { id: 'courtyard', start: 0, end: 7, still: 4.3, caption: 'It began with a few careless words.' },
-  { id: 'streets', start: 7, end: 15, still: 10.8, blend: 0.8, caption: 'But words rarely stay where they are spoken.' },
-  { id: 'rain', start: 15, end: 23, still: 19, blend: 1.1, caption: 'Someone lost a friend. Someone lost their peace.' },
-  { id: 'apology', start: 23, end: 31, still: 28.4, caption: 'An apology could begin the healing. But it could not erase the past.' },
-  { id: 'epilogue', start: 31, end: 40, still: 36, blend: 1.15 }
+  { id: 'courtyard', start: 0, end: 7, still: 4.3 },
+  { id: 'streets', start: 7, end: 15, still: 10.8, dissolve: [0, 0.92] },
+  { id: 'rain', start: 15, end: 23, still: 19, dissolve: [0.53, 1.08] },
+  { id: 'apology', start: 23, end: 31, still: 28.4 },
+  { id: 'epilogue', start: 31, end: 40, still: 36, dissolve: [0, 1.21], minimumMotion: 'quiet' }
 ]
 
 export function sampleTimeline(seconds) {
   const time = clamp(seconds, 0, DURATION)
   const index = SHOTS.findLastIndex(shot => time >= shot.start)
   const shot = SHOTS[index]
-  const blend = shot.blend ? smooth(shot.start, shot.start + shot.blend, time) : 1
-  return { time, shot, outgoing: blend < 1 ? SHOTS[index - 1] : null, blend }
+  const incoming = [shot, SHOTS[index + 1]].find(candidate => {
+    if (!candidate?.dissolve) return false
+    const [before, after] = candidate.dissolve
+    return time >= candidate.start - before && time < candidate.start + after
+  })
+  if (!incoming) return { time, shot, primary: shot, secondary: null, blend: 0 }
+  const [before, after] = incoming.dissolve
+  return {
+    time, shot, primary: SHOTS[SHOTS.indexOf(incoming) - 1], secondary: incoming,
+    blend: smooth(incoming.start - before, incoming.start + after, time)
+  }
 }

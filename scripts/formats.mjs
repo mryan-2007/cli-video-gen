@@ -2,8 +2,8 @@ import { join } from 'node:path'
 import { ROOT } from './server.mjs'
 
 const modes = {
-  preview: { width: 540, height: 960, fps: 15, crf: 18, scale: 1, level: '3.1' },
-  final: { width: 1080, height: 1920, fps: 30, crf: 17, scale: 2, level: '4.1' }
+  preview: { width: 540, height: 960, fps: 30, crf: 20, maxrate: '12M', bufsize: '20M', preset: 'veryfast', scale: 1, level: '3.2' },
+  final: { width: 1080, height: 1920, fps: 60, crf: 17, maxrate: '32M', bufsize: '40M', preset: 'fast', scale: 2, level: '4.2' }
 }
 
 export function formatFor(mode) {
