@@ -167,28 +167,28 @@ def offering(p):
     stone = surface("Carved blue-green altar stone",(.080,.129,.128),.51,grain=(12,(1,1,1)))
     wood = p["dark"]
     brass = p["brass"]
-    box("Ceremonial low dais",(x,y,.037),(.516,.457,.078),stone,.030)
-    box("Altar stepped foot",(x,y,.086),(.433,.392,.048),stone,.015)
+    box("Ceremonial low dais",(x,y+.023,.037),(.484,.372,.078),stone,.030)
+    box("Altar stepped foot",(x,y+.020,.086),(.411,.350,.048),stone,.015)
     for dx in (-.154,.154):
         for dy in (-.137,.137):
-            rod("Carved altar leg",(x+dx,y+dy,.111),(x+dx*.81,y+dy*.81,.455),.062,wood,.062)
+            rod("Carved altar leg",(x+dx,y+dy,.111),(x+dx*.81,y+dy*.81,.489),.062,wood,.062)
             box("Capped altar foot",(x+dx,y+dy,.122),(.075,.075,.028),brass,.005)
-    box("Altar apron",(x,y,.413),(.376,.327,.075),wood,.018)
-    box("Altar band inlay",(x,y,.437),(.386,.336,.013),brass,.006)
-    box("Altar stone tabletop",(x,y,.464),(.419,.364,.040),stone,.016)
-    box("Silk mat under offering",(x,y,.488),(.304,.273,.013),p["red"],.008)
+    box("Altar apron",(x,y,.447),(.376,.327,.075),wood,.018)
+    box("Altar band inlay",(x,y,.471),(.386,.336,.013),brass,.006)
+    box("Altar stone tabletop",(x,y,.498),(.419,.364,.040),stone,.016)
+    box("Silk mat under offering",(x,y,.522),(.304,.273,.013),p["red"],.008)
     profile = [(.002,.495,0),(.074,.495,1),(.085,.501,2),(.087,.510,0),
                (.073,.518,0),(.052,.530,1),(.055,.539,2),(.077,.544,0),
                (.110,.553,0),(.134,.574,0),(.153,.602,0),(.169,.631,1),
                (.176,.650,2),(.181,.666,2),(.181,.673,0),(.176,.677,2),
                (.169,.675,2),(.166,.664,0),(.155,.627,0),(.140,.595,0),
                (.111,.569,0),(.072,.553,0),(.002,.547,0)]
-    lathe("Ritual bowl · spun and chased bronze",(x,y),profile,[bronze,tarnish,bright])
+    lathe("Ritual bowl · spun and chased bronze",(x,y),[(r,z+.034,i) for r,z,i in profile],[bronze,tarnish,bright])
     decorations = [(.146,.588),(.155,.600),(.162,.611),(.168,.623)]
     for i in range(34):
         a = math.tau*i/34
         def mark(dr,z,da=0):
-            return (x+dr*math.cos(a+da),y+dr*math.sin(a+da),z)
+            return (x+dr*math.cos(a+da),y+dr*math.sin(a+da),z+.034)
         for sign in (-1,1):
             rod("Chased petal on bowl",mark(*decorations[0]),mark(*decorations[1],sign*.034),
                 .0032,bright)

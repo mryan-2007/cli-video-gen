@@ -9,10 +9,10 @@ from rig_character import aim_hand, key_world, rest_matrix, set_fk, tune_pole, w
 
 START, END, FPS = 1, 180, 30
 TOUCH = 151
-WATER_HEIGHT = .658
-BOWL_CENTER = (.123, .383)
+WATER_HEIGHT = .692
+BOWL_CENTER = (.123, .330)
 WATER_RADIUS = .159
-CONTACT = Vector((.143, .293, WATER_HEIGHT - .011))
+CONTACT = Vector((.143, .220, WATER_HEIGHT - .010))
 STILL_FRAMES = (12, 29, 76, 124, 151, 174)
 
 # Frame, hips X/Y, height offset, pelvis pitch/yaw, walking shoulder counter-yaw.
@@ -157,6 +157,17 @@ def pose(rig, bones, chains, body, face):
         for i,(side,sign) in enumerate((("right",1),("left",-1))):
             suffix = side[0].upper()
             x,y,z = coords[i*3:i*3+3]
+            if sign == -1:
+                x += .018
+                y *= .78
+                z += .041
+            elif frame <= 95:
+                x -= .013
+                y *= .84
+                z += .033
+            elif frame >= 137:
+                y -= .024
+                z += .027
             loc = Vector((x+rx,y+ry,z))
             positions[frame,suffix] = loc
             key_world(rig,"IK.Wrist."+suffix,loc,frame=frame)
@@ -188,7 +199,9 @@ def pose(rig, bones, chains, body, face):
     scene.frame_set(TOUCH)
     # Use the evaluated, weighted mesh as the contact reference.
     # Resolve the reach against the actual fingertip after the wrist and finger rotations.
-    correction = CONTACT - tip_position(body, tips["Middle"])
+    wrist = world_joint(rig, bones["rightHand"])
+    desired_wrist = CONTACT - (tip_position(body, tips["Middle"]) - wrist)
+    correction = desired_wrist - positions[TOUCH,"R"]
     for frame, scale in ((124,.0),(137,.32),(145,.80),(151,1),(160,1),(171,1),(180,1)):
         key_world(rig,"IK.Wrist.R",positions[frame,"R"]+correction*scale,frame=frame)
     for owner in (rig,face.data.shape_keys):
@@ -283,6 +296,6 @@ def diagnostics(rig, bones, chains, body, tips, path):
     data["metrics"] = {"middle_contact_error_m":error,"max_ik_error_m":max_ik}
     path.write_text(json.dumps(data,separators=(",",":")))
     print(f"Motion checks: {error*1000:.1f} mm fingertip contact error; {max_ik*1000:.1f} mm maximum IK error.",flush=True)
-    if error > .020 or max_ik > .095:
+    if error > .020 or max_ik > .024:
         raise RuntimeError("Contact or IK error exceeds the scene tolerance; check motion.json.")
     return contact
