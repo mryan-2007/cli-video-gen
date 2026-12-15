@@ -1,0 +1,41 @@
+{
+  "title": "Unsouled — The First Ceremony",
+  "slug": "unsouled-the-first-ceremony",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "frames": 2700,
+  "chapters": [
+    [0, "Sacred Valley"], [7, "Spiritual Origin"], [17, "Enforcer"],
+    [24, "Striker"], [30, "Ruler"], [36, "Forger"],
+    [42, "The Hammer"], [50, "Wei Shi Lindon"], [60, "Still Water"],
+    [69, "The Verdict"], [78, "Leaving the Hall"], [85, "Unsouled"]
+  ],
+  "shots": [
+    {"id":"01-valley","start":0,"end":120,"plate":"valley","move":[0.008,-0.024,0.055],"motion":"mist"},
+    {"id":"02-gate","start":120,"end":210,"plate":"gate","move":[-0.025,-0.028,0.060],"motion":"light"},
+    {"id":"03-hall","start":210,"end":375,"plate":"hall","move":[0.000,-0.022,0.067],"motion":"crowd"},
+    {"id":"04-emblems","start":375,"end":510,"plate":"emblems","move":[-0.044,0.004,0.025],"motion":"light"},
+    {"id":"05-enforcer","start":510,"end":720,"plate":"enforcer","move":[0.014,-0.006,0.057],"motion":"enforcer"},
+    {"id":"06-striker","start":720,"end":900,"plate":"striker","move":[-0.040,0.007,0.044],"motion":"striker"},
+    {"id":"07-ruler","start":900,"end":1080,"plate":"ruler","move":[0.005,0.039,0.037],"motion":"ruler"},
+    {"id":"08-forger","start":1080,"end":1260,"plate":"forger","move":[0.014,-0.018,0.061],"motion":"forger"},
+    {"id":"09-hope","start":1260,"end":1320,"plate":"hope","move":[-0.008,-0.014,0.050],"motion":"face"},
+    {"id":"10-hammer","start":1320,"end":1386,"plate":"hammer","move":[0.025,0.005,0.030],"motion":"light"},
+    {"id":"11-mother","start":1386,"end":1440,"plate":"mother","move":[-0.018,0.003,0.039],"motion":"face"},
+    {"id":"12-wish","start":1440,"end":1500,"plate":"wish","move":[0.013,0.015,0.050],"motion":"face"},
+    {"id":"13-call","start":1500,"end":1572,"plate":"call","move":[0.004,-0.012,0.042],"motion":"face"},
+    {"id":"14-steps","start":1572,"end":1629,"plate":"steps","move":[-0.019,0.020,0.047],"motion":"steps"},
+    {"id":"15-aisle","start":1629,"end":1737,"plate":"entryplate","move":[-0.016,-0.015,0.048],"motion":"walk"},
+    {"id":"16-reach","start":1737,"end":1800,"plate":"quietbowl","move":[-0.018,0.014,0.068],"motion":"arm"},
+    {"id":"17-touch","start":1800,"end":1920,"plate":"touch","move":[0.004,0.010,0.052],"motion":"touch"},
+    {"id":"18-confusion","start":1920,"end":2070,"plate":"confusion","move":[-0.011,-0.008,0.061],"motion":"face"},
+    {"id":"19-elder","start":2070,"end":2178,"plate":"elder","move":[0.004,-0.017,0.044],"motion":"face"},
+    {"id":"20-seisha","start":2178,"end":2217,"plate":"tense","move":[-0.010,0.002,0.035],"motion":"face"},
+    {"id":"21-verdict","start":2217,"end":2265,"plate":"elder","move":[0.003,-0.002,0.053],"motion":"face","crop":0.11},
+    {"id":"22-impact","start":2265,"end":2382,"plate":"hurt","move":[0.003,-0.008,0.076],"motion":"face"},
+    {"id":"23-hand","start":2382,"end":2436,"plate":"hands","move":[-0.017,0.013,0.039],"motion":"hands"},
+    {"id":"24-exit","start":2436,"end":2550,"plate":"leaving","move":[-0.011,-0.024,0.049],"motion":"leave"},
+    {"id":"25-threshold","start":2550,"end":2700,"plate":"finishhero","move":[0.004,-0.012,0.047],"motion":"ending"}
+  ]
+}

@@ -1,0 +1,17 @@
+[
+  {"id":"01","voice":"narrator","start":0.76,"limit":6.8,"text":"In Sacred Valley, a single test could shape the course of a child’s entire life.","captions":["In Sacred Valley, a single test","could shape the course","of a child’s entire life."]},
+  {"id":"02","voice":"narrator","start":7.7,"limit":15.9,"text":"Each year, children stood before their clan to discover the spiritual affinity hidden within them.","captions":["Each year, children stood\nbefore their clan","to discover the spiritual affinity\nhidden within them."]},
+  {"id":"03","voice":"narrator","start":17.40,"limit":23.8,"text":"For some, madra clung to the skin. They were Enforcers, blessed with strength.","captions":["For some, madra\nclung to the skin.","They were Enforcers,\nblessed with strength."]},
+  {"id":"04","voice":"narrator","start":24.47,"limit":29.8,"text":"For others, it recoiled, revealing the gift of a Striker.","captions":["For others, it recoiled,","revealing the gift of a Striker."]},
+  {"id":"05","voice":"narrator","start":30.42,"limit":35.8,"text":"When madra rose, it marked the path of a Ruler.","captions":["When madra rose,","it marked the path of a Ruler."]},
+  {"id":"06","voice":"narrator","start":36.55,"limit":41.8,"text":"And when it hardened, a Forger’s talent was revealed.","captions":["And when it hardened,","a Forger’s talent was revealed."]},
+  {"id":"07","voice":"narrator","start":42.14,"limit":47.54,"text":"Lindon wanted one thing. To become a Soulsmith like his mother.","captions":["Lindon wanted one thing.","To become a Soulsmith\nlike his mother."]},
+  {"id":"08","voice":"lindon","start":47.61,"limit":49.94,"text":"Please. Let it be the hammer.","captions":["Please. Let it be the hammer."]},
+  {"id":"09","voice":"elder","start":50.22,"limit":53.02,"text":"Wei Shi Lindon. Come forward.","captions":["Wei Shi Lindon. Come forward."]},
+  {"id":"10","voice":"narrator","start":53.05,"limit":59.6,"text":"His heart racing, Lindon approached the bowl and the future he had dreamed of for years.","captions":["His heart racing,\nLindon approached the bowl","and the future he had\ndreamed of for years."]},
+  {"id":"11","voice":"lindon","start":65.33,"limit":68.3,"text":"Why… isn’t it changing?","captions":["Why… isn’t it changing?"]},
+  {"id":"12","voice":"elder","start":70.16,"limit":72.52,"text":"Your spirit shows no affinity.","captions":["Your spirit shows no affinity."]},
+  {"id":"13","voice":"elder","start":74.06,"limit":76.70,"text":"You are Unsouled.","captions":["You are Unsouled."]},
+  {"id":"14","voice":"narrator","start":78.50,"limit":84.70,"text":"In that moment, the clan decided what he could never become.","captions":["In that moment, the clan decided","what he could never become."]},
+  {"id":"15","voice":"narrator","start":85.08,"limit":88.72,"text":"But they had mistaken a beginning for an ending.","captions":["But they had mistaken\na beginning for an ending."]}
+]
