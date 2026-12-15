@@ -1,8 +1,6 @@
 name: Blender anime proof of concept
 
 on:
-  push:
-    branches: [blender-proof-of-concept]
   workflow_dispatch:
     inputs:
       mode:
@@ -25,28 +23,16 @@ jobs:
     timeout-minutes: 360
     env:
       PYTHONUNBUFFERED: '1'
-      BLENDER_VERSION: 4.5.17
-      BLENDER_SHA256: b7d09d1aa7c346fed1e56390e815dbf1589d47324734fbad9e2007fe75ca0b8d
-      MODE: ${{ inputs.mode || 'final' }}
-      BENCHMARK_ONLY: ${{ github.event_name == 'push' || inputs.benchmark_only }}
+      MODE: ${{ inputs.mode }}
+      BENCHMARK_ONLY: ${{ inputs.benchmark_only || inputs.mode == 'final' }}
     steps:
       - uses: actions/checkout@v4.2.2
         with:
           persist-credentials: false
-      - name: Install Blender and encoding tools
-        shell: bash
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y ffmpeg python3-pil libxfixes3 libxi6 libxrender1 libxxf86vm1 libgl1 libxkbcommon0
-          tool_dir="$RUNNER_TEMP/blender-proof"
-          mkdir -p "$tool_dir"
-          package="blender-$BLENDER_VERSION-linux-x64.tar.xz"
-          curl --fail --location --retry 3 --output "$tool_dir/$package" \
-            "https://download.blender.org/release/Blender4.5/$package"
-          (cd "$tool_dir" && printf '%s  %s\n' "$BLENDER_SHA256" "$package" | sha256sum -c -)
-          tar -xJf "$tool_dir/$package" -C "$tool_dir"
-          printf '%s\n' "$tool_dir/blender-$BLENDER_VERSION-linux-x64" >> "$GITHUB_PATH"
-      - name: Build, benchmark, render and validate
+      - uses: ./.github/actions/blender-tools
+        with:
+          encoder: 'true'
+      - name: Build, benchmark and render
         shell: bash
         run: |
           blender --version
@@ -55,15 +41,16 @@ jobs:
           if [[ "$BENCHMARK_ONLY" == "true" ]]; then options+=(--benchmark-only); fi
           /usr/bin/python3 scripts/render.py --mode "$MODE" "${options[@]}"
       - uses: actions/upload-artifact@v4.6.2
-        if: success()
         with:
-          name: blender-animation-${{ env.MODE }}-${{ github.run_attempt }}
+          name: ${{ inputs.mode == 'final' && !inputs.benchmark_only && 'blender-final-prepared' || format('blender-animation-{0}-{1}', inputs.mode, github.run_attempt) }}
+          overwrite: true
           path: |
             output/blender-animation-test.mp4
             output/lindon-ceremony.blend
             output/lindon-rig-diagnostic.mp4
             output/preview-frames/*.png
             output/*-timings.json
+            output/motion.json
             output/validation.json
           if-no-files-found: error
           compression-level: 0
@@ -76,4 +63,74 @@ jobs:
             output/*-timings.json
             output/preview-frames/*.png
           if-no-files-found: ignore
+          compression-level: 0
+
+  final-frames:
+    if: inputs.mode == 'final' && !inputs.benchmark_only
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      matrix:
+        span: [{first: 1, last: 60}, {first: 61, last: 120}, {first: 121, last: 180}]
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/blender-tools
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          name: blender-final-prepared
+          path: output
+      - name: Render a numbered PNG range
+        env:
+          FIRST: ${{ matrix.span.first }}
+          LAST: ${{ matrix.span.last }}
+        run: |
+          blender -b output/lindon-ceremony.blend --python-exit-code 98 -P scripts/render.py \
+            -- --worker sequence --output "$GITHUB_WORKSPACE/output" --first "$FIRST" --last "$LAST"
+      - uses: actions/upload-artifact@v4.6.2
+        with:
+          name: final-frames-${{ matrix.span.first }}
+          overwrite: true
+          path: output/frames/*.png
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  final-encode:
+    if: inputs.mode == 'final' && !inputs.benchmark_only
+    needs: [render, final-frames]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          name: blender-final-prepared
+          path: output
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          pattern: final-frames-*
+          merge-multiple: true
+          path: output/frames
+      - name: Validate the full sequence and encode
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ffmpeg
+          cp output/preview-frames/*.png output/frames/
+          /usr/bin/python3 scripts/render.py --mode final --assemble-only
+      - uses: actions/upload-artifact@v4.6.2
+        with:
+          name: blender-animation-final-${{ github.run_attempt }}
+          path: |
+            output/blender-animation-test.mp4
+            output/lindon-ceremony.blend
+            output/lindon-rig-diagnostic.mp4
+            output/preview-frames/*.png
+            output/bench-timings.json
+            output/validation.json
+          if-no-files-found: error
           compression-level: 0

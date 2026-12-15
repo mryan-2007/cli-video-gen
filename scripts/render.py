@@ -51,13 +51,17 @@ def blender_worker():
     parser = argparse.ArgumentParser()
     parser.add_argument("--worker", choices=("bench", "sequence"), required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--first", type=int, default=1)
+    parser.add_argument("--last", type=int, default=FRAMES)
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
+    if not 1 <= args.first <= args.last <= FRAMES:
+        parser.error("The worker frame range must be inside frames 1–180")
     scene = bpy.context.scene
     directory = args.output / "frames"
     directory.mkdir(parents=True, exist_ok=True)
     selected = args.output / "preview-frames"
     selected.mkdir(exist_ok=True)
-    work = STILLS if args.worker == "bench" else range(1, FRAMES + 1)
+    work = STILLS if args.worker == "bench" else range(args.first, args.last + 1)
     timings = []
     for frame in work:
         filename = directory / f"frame_{frame:04d}.png"
@@ -155,6 +159,24 @@ def require_video(path,dimensions):
     return entry
 
 
+def assemble(output, mode):
+    frames=output/"frames"
+    bench=json.loads((output/"bench-timings.json").read_text())
+    check_frames(frames,range(1,FRAMES+1),MODES[mode],exact=True)
+    video=output/"blender-animation-test.mp4"
+    temp=video.with_suffix(".partial.mp4")
+    run("ffmpeg","-hide_banner","-loglevel","error","-xerror","-y","-framerate",FPS,
+        "-start_number",1,"-i",frames/"frame_%04d.png","-frames:v",FRAMES,
+        "-an","-c:v","libx264","-preset","medium","-crf","17","-pix_fmt","yuv420p",
+        "-movflags","+faststart",temp)
+    meta=require_video(temp,MODES[mode])
+    temp.replace(video)
+    report={"mode":mode,"verified_png_frames":FRAMES,"video":meta,"benchmark":bench,
+            "motion":json.loads((output/"motion.json").read_text())["metrics"]}
+    (output/"validation.json").write_text(json.dumps(report,indent=2)+"\n")
+    print(json.dumps(report,indent=2),flush=True)
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--mode",choices=MODES,default="draft")
@@ -162,12 +184,18 @@ def main():
     parser.add_argument("--blender",default=os.environ.get("BLENDER","blender"))
     parser.add_argument("--threads",type=int,default=0)
     parser.add_argument("--asset",type=Path,default=ROOT/"assets/cache/fumiriya.vrm")
-    parser.add_argument("--benchmark-only",action="store_true")
+    operation=parser.add_mutually_exclusive_group()
+    operation.add_argument("--benchmark-only",action="store_true")
+    operation.add_argument("--assemble-only",action="store_true",
+                           help="Validate and encode the existing numbered PNGs")
     args=parser.parse_args()
     if args.threads < 0:
         parser.error("--threads must be nonnegative")
     output=args.output.resolve()
     output.mkdir(parents=True,exist_ok=True)
+    if args.assemble_only:
+        assemble(output,args.mode)
+        return
     frames=output/"frames"
     frames.mkdir(exist_ok=True)
     for previous in frames.glob("frame_[0-9][0-9][0-9][0-9].png"):
@@ -191,19 +219,7 @@ def main():
     if args.benchmark_only:
         return
     render("sequence")
-    check_frames(frames,range(1,FRAMES+1),MODES[args.mode],exact=True)
-    video=output/"blender-animation-test.mp4"
-    temp=video.with_suffix(".partial.mp4")
-    run("ffmpeg","-hide_banner","-loglevel","error","-xerror","-y","-framerate",FPS,
-        "-start_number",1,"-i",frames/"frame_%04d.png","-frames:v",FRAMES,
-        "-an","-c:v","libx264","-preset","medium","-crf","17","-pix_fmt","yuv420p",
-        "-movflags","+faststart",temp)
-    meta=require_video(temp,MODES[args.mode])
-    temp.replace(video)
-    report={"mode":args.mode,"verified_png_frames":FRAMES,"video":meta,"benchmark":bench,
-            "motion":json.loads((output/"motion.json").read_text())["metrics"]}
-    (output/"validation.json").write_text(json.dumps(report,indent=2)+"\n")
-    print(json.dumps(report,indent=2),flush=True)
+    assemble(output,args.mode)
 
 
 if __name__ == "__main__":
