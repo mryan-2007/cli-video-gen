@@ -1,60 +1,32 @@
-# Unsouled — The First Ceremony
+# Unsouled · Blender animation proof of concept
 
-A 90-second vertical anime short about Wei Shi Lindon's Spiritual Origin ceremony. The film follows his hope of becoming a Soulsmith through the four affinity trials, the still bowl, and the First Elder's verdict.
+A six-second portrait shot of young Wei Shi Lindon approaching a bronze ceremonial bowl and putting his fingers into the madra. The shot uses a fixed three-quarter camera, mesh deformation driven by a skinned armature, and Cycles CPU rendering.
 
-## Play and preview
+| Shot time | Action |
+| --- | --- |
+| 0–2 s | Two steps with alternating support legs and arm swing |
+| 2–3 s | Settle, look into the bowl and take a nervous breath |
+| 3–5 s | Lift the right arm, open the fingers and lower them toward the surface |
+| 5–6 s | Fingertip contact, small ripples and confusion |
 
-Open `output/unsouled-the-first-ceremony.mp4` in a video player, or use the chapter-based browser preview with Node.js 20 or later.
+## Render with GitHub Actions
 
-```sh
-node scripts/server.mjs
-```
+After this workflow is on the repository’s default branch, open **Actions → Blender anime proof of concept → Run workflow**. Select **draft** (360 × 640), **preview** (720 × 1280) or **final** (1080 × 1920). The **benchmark only** option saves six representative images, the editable project and the rig diagnostic. A full run always benchmarks the same poses first, then renders and verifies all 180 frames. The workflow uses Blender 4.5.17 LTS and FFmpeg on Ubuntu 24.04. The runner performs the render, so Blender installation on the phone is unnecessary. [Blender 4.5 LTS](https://www.blender.org/releases/4-5/)
 
-Visit [localhost:4173](http://127.0.0.1:4173). The player uses the master when it is present and the smaller render otherwise. Both exports carry the same audio and burned-in captions.
+Download the job artifact for the selected quality mode. It contains `blender-animation-test.mp4`, `lindon-ceremony.blend`, `lindon-rig-diagnostic.mp4`, six numbered PNG stills, render timing and validation reports. The MP4 is 30 FPS constant-rate and six seconds long. The rig diagnostic shows two projections of evaluated Blender bones, target positions and fingertip vertices on every frame. Local renders also keep the 180 source PNGs in `output/frames/`.
 
-## Render locally
+## Render on Linux
 
-Requirements are Python 3.12 or later, FFmpeg with libx264 and AAC, FFprobe, and DejaVu Sans/Serif. On Ubuntu, the system packages are `ffmpeg` and `fonts-dejavu-core`. Run from the repository root.
-
-```sh
-python3 -m pip install -r scripts/requirements-render.txt
-python3 -m scripts.render --mode preview
-python3 -m scripts.render --mode final
-```
-
-Preview renders the entire cut at 540 × 960. Final renders 1080 × 1920. Both use an exact 2,700-frame timeline at constant 30 FPS. Each render writes an MP4, SRT, web captions, and a validation report to `output/`. The default caps concurrency at four shot encoders. Use `--jobs 2` on a memory-constrained device.
-
-To export a still, or independently validate the master:
+With Blender 4.5.17, Python 3 with Pillow, FFmpeg and FFprobe on PATH, run:
 
 ```sh
-python3 -m scripts.render --still 1820
-python3 -m scripts.validate output/unsouled-the-first-ceremony.mp4
+python3 scripts/render.py --mode draft
 ```
 
-The local browser preview and the final encode use the same rendered footage. Playback timing and machine speed do not affect the render. Per-shot render chunks are resumable in `.build/`.
+Use `--benchmark-only` to inspect the representative frames first or `--blender /path/to/blender` to select a Blender binary. Each render automatically fetches and verifies the CC0 avatar on first use. [Asset source and license](assets/README.md)
 
-## Artwork, dialogue, and score
+## Open the editable scene
 
-The original artwork generated with ChatGPT's built-in image generation tool is cached in `assets/generated/atlases/`. The asset pass crops the atlases and keys the sprite layers into `assets/generated/plates/`. The renderer preloads these plates before producing the first frame of each shot. [Image prompts and references](assets/generated/prompts.md)
+In Blender, select **Lindon · Armature** and enter Pose Mode. The **IK targets and pole vectors** bone collection holds the independent foot and wrist controls. The **Deformation skeleton** collection exposes hips, spine, shoulders, head, eyes and fingers. Enable **Cloth and hair** to edit the secondary motion. Facial shape keys are under **Lindon · Face**. The timeline has markers for the two heel strikes, reach and water contact.
 
-Neural dialogue clips and timing metadata are cached in `assets/generated/voice/`. The normal render reads the cache locally. To synthesize missing cues or changed dialogue, use the free Edge neural-speech endpoint through the pinned client:
-
-```sh
-python3 -m pip install -r scripts/requirements-voice.txt
-python3 -m src.audio.voices
-```
-
-The original score, hall ambience, and foley are synthesized locally by `src/audio/score.py`. The mixer ducks the score from the measured voice signal and lets the bowl shot play almost silent. The cue sheet and word timings drive both the burned-in text and the SRT.
-
-## Editing and CI
-
-- `src/scenes/timeline.json` defines the shot order, camera moves, and chapter markers.
-- `src/environments/` imports generated plates and isolated artwork.
-- `src/characters/` and `src/effects/` handle performance, water, atmosphere, and compositing.
-- `src/audio/` contains dialogue, voice styling, and the score and foley arrangement.
-- `src/subtitles/` owns the transparent caption styling and subtitle exports.
-- `scripts/` contains the browser server, renderer, and output validation.
-
-Run **Render Unsouled** from GitHub Actions and select **preview** or **final**. The workflow verifies the file before uploading its MP4, SRT, and validation JSON.
-
-See [the implementation report](IMPLEMENTATION.md) for the technique and runtime verification.
+The keyframed hair and robe follow-through is shot-specific. The model uses an adapted VRoid face and hand topology, custom weighted cloth and controlled ripple geometry. The shot assumes a silent presentation. Motion precision and visual observations are recorded with the delivered render.

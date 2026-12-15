@@ -1,3 +1,5 @@
-.build/
 __pycache__/
 *.pyc
+assets/cache/
+/output/*
+!/output/.gitkeep
