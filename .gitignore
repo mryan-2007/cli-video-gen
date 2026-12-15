@@ -1,0 +1,17 @@
+node_modules/
+output/
+playwright-report/
+test-results/
+*.mp4
+.env
+.env.*
+.npmrc
+.netrc
+.git-credentials
+.ssh/
+*.pem
+*.key
+*.p12
+credentials.json
+service-account*.json
+.DS_Store

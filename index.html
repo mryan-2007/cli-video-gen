@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>The Weight of Words</title>
+  <link rel="stylesheet" href="./src/preview.css">
+</head>
+<body>
+  <main>
+    <canvas id="film" width="540" height="960" role="img" aria-label="The Weight of Words, a portrait animated short"></canvas>
+    <section id="controls" aria-label="Playback controls">
+      <h1>The Weight of Words</h1>
+      <div class="playback">
+        <button id="play" type="button" disabled>Play</button>
+        <label for="seek" class="sr-only">Film timeline</label>
+        <input id="seek" type="range" min="0" max="40" step="0.01" value="0" disabled>
+        <output id="clock" aria-label="Current time">0:00 / 0:40</output>
+        <button id="sound" type="button" aria-pressed="false">Mute</button>
+      </div>
+      <p id="status" role="status" hidden></p>
+    </section>
+  </main>
+  <script type="module" src="./src/preview.js"></script>
+</body>
+</html>
